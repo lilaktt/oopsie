@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "oopsie_test",
+  "version": "1.0.0",
+  "name": "Oopsie tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["net.lilaktt.oopsie.test.OopsieGameTest"]
+  },
+  "depends": {
+    "oopsie": "*"
+  }
+}

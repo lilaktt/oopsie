@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "oopsie",
+  "version": "${version}",
+  "name": "Oopsie",
+  "description": "Catches misclicks before they hurt. Stripping a log, hitting your dog, using a bed in the Nether, throwing away your sword: the first click is held back, a second one goes through. Client-side, works on any server.",
+  "authors": ["lilaktt"],
+  "contact": {
+    "sources": "https://github.com/lilaktt/oopsie",
+    "issues": "https://github.com/lilaktt/oopsie/issues"
+  },
+  "license": "Apache-2.0",
+  "icon": "assets/oopsie/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.lilaktt.oopsie.Oopsie"],
+    "modmenu": ["net.lilaktt.oopsie.gui.ModMenuEntry"]
+  },
+  "mixins": ["oopsie.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "fabric-api": "*",
+    "minecraft": "~26.3",
+    "java": ">=25"
+  }
+}

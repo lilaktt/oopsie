@@ -1,0 +1,41 @@
+name: Bug report
+description: A click held back for no reason, a mistake that slipped through, a crash
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version and loader
+      placeholder: 26.3, Fabric
+    validations:
+      required: true
+  - type: input
+    id: mod-version
+    attributes:
+      label: Oopsie file name
+      placeholder: oopsie-1.0.0+mc26.3.jar
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you click on, with what in your hands, and what did you expect?
+      placeholder: I hit my cat with a sword and it was not held back.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods or modpack
+  - type: input
+    id: logs
+    attributes:
+      label: Log or crash report
+      description: Upload latest.log or the crash report to https://mclo.gs and paste the link here
+      placeholder: https://mclo.gs/...

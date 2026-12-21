@@ -1,0 +1,71 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base { archivesName = project.archives_base_name }
+version = "${project.mod_version}+mc${project.minecraft_version}"
+group = project.maven_group
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "oopsie_test"
+        enableGameTests = false
+        eula = true
+    }
+}
+
+loom {
+    runs.configureEach {
+        if (name == "clientGameTest" && project.hasProperty("gameHeap")) {
+            vmArg "-Xmx${project.property('gameHeap')}"
+        }
+    }
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        filter { includeGroup "maven.modrinth" }
+    }
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'org.lwjgl' && details.requested.version != null && details.requested.version.contains('-mojang')) {
+            details.useVersion(details.requested.version.substring(0, details.requested.version.indexOf('-mojang')))
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    compileOnly("maven.modrinth:modmenu:21.0.0") { transitive = false }
+    if (project.hasProperty("modMenu")) {
+        runtimeOnly("maven.modrinth:modmenu:21.0.0") { transitive = false }
+    }
+}
+
+processResources {
+    def props = [version: project.mod_version]
+    inputs.properties props
+    filteringCharset "UTF-8"
+    filesMatching("fabric.mod.json") { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = project.java_version as int
+    it.options.encoding = "UTF-8"
+}
+
+java {
+    sourceCompatibility = JavaVersion.toVersion(project.java_version)
+    targetCompatibility = JavaVersion.toVersion(project.java_version)
+}

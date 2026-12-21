@@ -1,0 +1,17 @@
+.gradle/
+build/
+run/
+dist/
+test-results/
+versions/**/build/
+versions/**/run/
+versions/**/.gradle/
+page-description.*
+*.zip
+*.tar.gz
+*.log
+.idea/
+.vscode/
+*.iml
+out/
+bin/
