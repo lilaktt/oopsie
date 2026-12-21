@@ -37,6 +37,14 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
+//#if MC >= 26.3
+import org.lwjgl.sdl.SDLEvents;
+import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.sdl.SDLVideo;
+//#else
+import org.lwjgl.glfw.GLFW;
+//#endif
+
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -51,6 +59,7 @@ import java.util.function.Predicate;
 final class Harness {
     private static final AtomicLong TICKS = new AtomicLong();
     private static boolean started;
+    private static boolean inputOff;
     private static volatile boolean createWorld;
 
     static void install() {
@@ -76,6 +85,7 @@ final class Harness {
     //#endif
 
     private static void onTick(Minecraft mc) {
+        ignoreRealInput(mc);
         synchronized (TICKS) {
             TICKS.incrementAndGet();
             TICKS.notifyAll();
@@ -104,6 +114,42 @@ final class Harness {
             thread.setDaemon(true);
             thread.start();
         }
+    }
+
+    private static void ignoreRealInput(Minecraft mc) {
+        //#if MC >= 1.21.9
+        long window = mc.getWindow().handle();
+        //#else
+        long window = mc.getWindow().getWindow();
+        //#endif
+        //#if MC >= 26.3
+        if (!inputOff) {
+            for (int type : new int[]{SDLEvents.SDL_EVENT_KEY_DOWN, SDLEvents.SDL_EVENT_KEY_UP, SDLEvents.SDL_EVENT_TEXT_INPUT,
+                    SDLEvents.SDL_EVENT_MOUSE_MOTION, SDLEvents.SDL_EVENT_MOUSE_BUTTON_DOWN, SDLEvents.SDL_EVENT_MOUSE_BUTTON_UP,
+                    SDLEvents.SDL_EVENT_MOUSE_WHEEL, SDLEvents.SDL_EVENT_DROP_FILE}) {
+                SDLEvents.SDL_SetEventEnabled(type, false);
+            }
+            SDLVideo.SDL_SetWindowFocusable(window, false);
+        }
+        SDLMouse.SDL_SetWindowRelativeMouseMode(window, false);
+        SDLVideo.SDL_SetWindowMouseGrab(window, false);
+        //#else
+        if (!inputOff) {
+            GLFW.glfwSetKeyCallback(window, null);
+            GLFW.glfwSetCharCallback(window, null);
+            GLFW.glfwSetCharModsCallback(window, null);
+            GLFW.glfwSetCursorPosCallback(window, null);
+            GLFW.glfwSetMouseButtonCallback(window, null);
+            GLFW.glfwSetScrollCallback(window, null);
+            GLFW.glfwSetDropCallback(window, null);
+            GLFW.glfwSetWindowFocusCallback(window, null);
+        }
+        //#if MC < 26.1
+        mc.setWindowActive(false);
+        //#endif
+        GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
+        //#endif
+        inputOff = true;
     }
 
     private final Minecraft mc;

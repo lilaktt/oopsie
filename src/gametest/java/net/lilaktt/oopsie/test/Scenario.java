@@ -159,6 +159,8 @@ final class Scenario {
     }
 
     private void spawn(String type, String data) {
+        run("kill @e[type=slime]");
+        run("tp @p 0.5 -60 0.5 0 25");
         run("summon " + type + " 0.5 -60 2.3 {NoAI:1b,Silent:1b" + data + "}");
         game.waitTicks(12);
         fresh();
