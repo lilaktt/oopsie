@@ -2,7 +2,6 @@ package net.lilaktt.oopsie;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -43,7 +42,7 @@ public final class Config {
     }
 
     private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("oopsie.json");
+        return Platform.configDir().resolve("oopsie.json");
     }
 
     private static void load() {

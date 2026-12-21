@@ -1,0 +1,30 @@
+modLoader = "javafml"
+loaderVersion = "[${forge_min},)"
+license = "Apache-2.0"
+issueTrackerURL = "https://github.com/lilaktt/oopsie/issues"
+
+[[mods]]
+modId = "oopsie"
+version = "${version}"
+displayName = "Oopsie"
+authors = "lilaktt"
+displayURL = "https://github.com/lilaktt/oopsie"
+logoFile = "assets/oopsie/icon.png"
+displayTest = "IGNORE_ALL_VERSION"
+description = '''
+Catches misclicks before they hurt. Stripping a log, hitting your dog, using a bed in the Nether, throwing away your sword: the first click is held back, a second one goes through. Client-side, works on any server.
+'''
+
+[[dependencies.oopsie]]
+modId = "forge"
+mandatory = true
+versionRange = "[${forge_min},)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.oopsie]]
+modId = "minecraft"
+mandatory = true
+versionRange = "${minecraft_range}"
+ordering = "NONE"
+side = "CLIENT"

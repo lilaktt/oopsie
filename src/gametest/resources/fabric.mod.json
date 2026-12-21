@@ -5,7 +5,7 @@
   "name": "Oopsie tests",
   "environment": "client",
   "entrypoints": {
-    "fabric-client-gametest": ["net.lilaktt.oopsie.test.OopsieGameTest"]
+    "client": ["net.lilaktt.oopsie.test.TestEntry"]
   },
   "depends": {
     "oopsie": "*"

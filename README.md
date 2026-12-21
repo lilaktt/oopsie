@@ -10,7 +10,7 @@ It is client-side. You can use it on any server, and nobody else needs to instal
 
 | Action | When it asks |
 | --- | --- |
-| Axe | Stripping logs, scraping copper |
+| Axe | Stripping logs, scraping copper and wax |
 | Shovel | Turning grass and dirt into a path |
 | Exploding beds | Beds in the Nether and the End, charged respawn anchors outside the Nether |
 | Your pets | Hitting an animal you tamed |
@@ -37,13 +37,23 @@ Each one can be turned off.
 
 Sweep attacks, arrows and explosions can still hurt your pets. Oopsie only checks what you click on directly.
 
-## Requirements
+## Versions
 
-Minecraft 26.3, Fabric Loader and Fabric API. Mod Menu is optional. Available in English and Ukrainian.
+| Loader | Minecraft |
+| --- | --- |
+| Fabric (needs Fabric API) | 1.20 to 1.21.11, 26.1 to 26.4 |
+| NeoForge | 1.20.6 to 1.21.11, 26.1 to 26.4 |
+| Forge | 1.20.1 |
+
+Mod Menu is optional on Fabric. The settings also open from the mod list on NeoForge and Forge. Available in 12 languages.
 
 ## Building
 
-`./gradlew build` with Java 25. The jar appears in `build/libs`. `./gradlew runClientGameTest` starts the game and checks every guard in a test world.
+All versions are built from the same sources in `src`. Lines like `//#if MC >= 26.2` choose the code for a version, `gradle/mod.gradle` holds the version table and the renames between versions.
+
+- `./gradlew build` builds every version. You need Java 25 to run Gradle.
+- `./gradlew -Ponly=mc-26.3 build` builds one. Projects are called `mc-*` for Fabric, `nf-*` for NeoForge and `fg-*` for Forge.
+- `./gradlew -Ponly=mc-26.3 runClientGameTest` starts the game and tries every check in a test world. Add `-Pmc=1.21.1` to pick another Minecraft version from the same group.
 
 ## License
 

@@ -1,0 +1,8 @@
+modLoader = "javafml"
+loaderVersion = "[${forge_min},)"
+license = "Apache-2.0"
+
+[[mods]]
+modId = "oopsie_test"
+version = "1.0.0"
+displayName = "Oopsie tests"

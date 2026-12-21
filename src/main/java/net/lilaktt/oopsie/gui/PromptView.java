@@ -1,9 +1,11 @@
 package net.lilaktt.oopsie.gui;
 
 import net.lilaktt.oopsie.Gate;
+import net.lilaktt.oopsie.Mc;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
@@ -21,7 +23,39 @@ public final class PromptView {
         return drawn;
     }
 
-    public static void draw(GuiGraphicsExtractor g, int centerX, int y) {
+    public static void drawHud(GuiGraphicsExtractor g) {
+        if (Mc.screen() instanceof AbstractContainerScreen<?>) {
+            return;
+        }
+        //#if MC >= 1.21.6
+        draw(g, g.guiWidth() / 2, g.guiHeight() / 2 + 14);
+        //#else
+        drawAt(g, g.guiHeight() / 2 + 14, 9000);
+        //#endif
+    }
+
+    public static void drawInScreen(GuiGraphicsExtractor g) {
+        if (Gate.prompt() == null) {
+            return;
+        }
+        //#if MC >= 1.21.6
+        g.nextStratum();
+        draw(g, g.guiWidth() / 2, 6);
+        //#else
+        drawAt(g, 6, 400);
+        //#endif
+    }
+
+    //#if MC < 1.21.6
+    private static void drawAt(GuiGraphicsExtractor g, int y, int depth) {
+        g.pose().pushPose();
+        g.pose().translate(0, 0, depth);
+        draw(g, g.guiWidth() / 2, y);
+        g.pose().popPose();
+    }
+    //#endif
+
+    private static void draw(GuiGraphicsExtractor g, int centerX, int y) {
         Gate.Prompt prompt = Gate.prompt();
         if (prompt == null) {
             return;
@@ -43,7 +77,7 @@ public final class PromptView {
             g.text(font, line, centerX - font.width(line) / 2 + shake, textY, 0xFFFFFFFF, true);
             textY += 10;
         }
-        float left = Math.clamp(1 - age / (float) Gate.WINDOW_MS, 0f, 1f);
+        float left = Math.max(0f, Math.min(1f, 1 - age / (float) Gate.WINDOW_MS));
         tape(g, x0, bottom, x0 + Math.round((x1 - x0) * left));
         g.fill(x0 + Math.round((x1 - x0) * left), bottom, x1, bottom + TAPE_H, 0xB0100E0B);
     }

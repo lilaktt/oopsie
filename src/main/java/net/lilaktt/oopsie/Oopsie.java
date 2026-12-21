@@ -1,74 +1,49 @@
 package net.lilaktt.oopsie;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.lilaktt.oopsie.gui.PromptView;
 import net.lilaktt.oopsie.gui.SettingsScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public final class Oopsie implements ClientModInitializer {
+public final class Oopsie {
     public static final String ID = "oopsie";
     public static final Logger LOG = LoggerFactory.getLogger(ID);
+    //#if MC >= 1.21.9
+    public static final KeyMapping TOGGLE = new KeyMapping("key.oopsie.toggle", InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC);
+    //#else
+    public static final KeyMapping TOGGLE = new KeyMapping("key.oopsie.toggle", InputConstants.UNKNOWN.getValue(), "key.categories.misc");
+    //#endif
     private static boolean openSettings;
+    private static boolean inWorld;
 
-    @Override
-    public void onInitializeClient() {
-        KeyMapping toggle = KeyMappingHelper.registerKeyMapping(
-                new KeyMapping("key.oopsie.toggle", InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC));
+    private Oopsie() {
+    }
 
-        HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath(ID, "prompt"), (g, delta) -> {
-            if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>)) {
-                PromptView.draw(g, g.guiWidth() / 2, g.guiHeight() / 2 + 14);
-            }
-        });
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (screen instanceof AbstractContainerScreen<?>) {
-                ScreenEvents.afterExtract(screen).register((s, g, mouseX, mouseY, partial) -> {
-                    g.nextStratum();
-                    PromptView.draw(g, g.guiWidth() / 2, 6);
-                });
-            }
-        });
+    public static int openSettings() {
+        openSettings = true;
+        return 1;
+    }
 
-        ClientTickEvents.START_CLIENT_TICK.register(client -> Gate.tick());
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (toggle.consumeClick()) {
-                Config config = Config.get();
-                config.enabled = !config.enabled;
-                config.save();
-                Gate.clear();
-                client.gui.hud.setOverlayMessage(Component.translatable(config.enabled ? "oopsie.toggle.on" : "oopsie.toggle.off"), false);
-            }
-            if (openSettings && client.gui.screen() == null) {
-                openSettings = false;
-                client.gui.setScreen(new SettingsScreen(null));
-            }
-        });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+    public static void tick(Minecraft mc) {
+        Gate.tick();
+        while (TOGGLE.consumeClick()) {
+            Config config = Config.get();
+            config.enabled = !config.enabled;
+            config.save();
+            Gate.clear();
+            Mc.overlay(Component.translatable(config.enabled ? "oopsie.toggle.on" : "oopsie.toggle.off"));
+        }
+        if (openSettings && Mc.screen() == null) {
+            openSettings = false;
+            Mc.setScreen(new SettingsScreen(null));
+        }
+        if (inWorld && mc.level == null) {
             Gate.clear();
             Config.get().save();
-        }));
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Config.get().save());
-
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
-                ClientCommands.literal("oopsie").executes(c -> {
-                    openSettings = true;
-                    return 1;
-                })));
+        }
+        inWorld = mc.level != null;
     }
 }

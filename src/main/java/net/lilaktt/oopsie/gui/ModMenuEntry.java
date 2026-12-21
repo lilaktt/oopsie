@@ -1,3 +1,4 @@
+//#if FABRIC
 package net.lilaktt.oopsie.gui;
 
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
@@ -9,3 +10,4 @@ public final class ModMenuEntry implements ModMenuApi {
         return SettingsScreen::new;
     }
 }
+//#endif

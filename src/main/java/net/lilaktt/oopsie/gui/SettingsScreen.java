@@ -2,6 +2,7 @@ package net.lilaktt.oopsie.gui;
 
 import net.lilaktt.oopsie.Config;
 import net.lilaktt.oopsie.Guard;
+import net.lilaktt.oopsie.Mc;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -53,6 +54,9 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+        //#if MC < 1.20.2
+        renderBackground(g);
+        //#endif
         super.extractRenderState(g, mouseX, mouseY, partial);
         int x = width / 2 - column() - 4;
         g.text(font, title, x, 10, 0xFFFFFFFF, true);
@@ -65,7 +69,7 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.gui.setScreen(parent);
+        Mc.setScreen(parent);
     }
 
     @Override

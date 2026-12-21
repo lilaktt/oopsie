@@ -1,7 +1,30 @@
 pluginManagement {
     repositories {
-        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        maven { url = "https://maven.fabricmc.net/" }
+        maven { url = "https://maven.neoforged.net/releases" }
+        mavenCentral()
         gradlePluginPortal()
     }
 }
-rootProject.name = 'oopsie'
+
+rootProject.name = "oopsie"
+
+def only = providers.gradleProperty("only").orNull?.split(",")
+def add = { String name, String dir ->
+    if (only == null || name in only) {
+        include name
+        project(":$name").projectDir = file(dir)
+    }
+}
+
+["1.20", "1.20.2", "1.20.3", "1.20.5", "1.21", "1.21.2", "1.21.4", "1.21.5", "1.21.6", "1.21.9", "1.21.11", "26.1", "26.2", "26.3", "26.4"].each { target ->
+    add("mc-$target", "versions/$target")
+}
+
+["1.20.6", "1.21", "1.21.2", "1.21.4", "1.21.5", "1.21.6", "1.21.9", "1.21.11", "26.1", "26.2", "26.3", "26.4"].each { target ->
+    add("nf-$target", "versions/neoforge/$target")
+}
+
+["1.20.1"].each { target ->
+    add("fg-$target", "versions/forge/$target")
+}

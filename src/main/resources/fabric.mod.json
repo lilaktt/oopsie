@@ -13,14 +13,14 @@
   "icon": "assets/oopsie/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["net.lilaktt.oopsie.Oopsie"],
+    "client": ["net.lilaktt.oopsie.loader.FabricEntry"],
     "modmenu": ["net.lilaktt.oopsie.gui.ModMenuEntry"]
   },
   "mixins": ["oopsie.mixins.json"],
   "depends": {
-    "fabricloader": ">=0.19.3",
+    "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
-    "minecraft": "~26.3",
-    "java": ">=25"
+    "minecraft": "${minecraft_range}",
+    "java": ">=${java_version}"
   }
 }

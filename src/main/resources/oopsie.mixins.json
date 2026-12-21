@@ -1,7 +1,32 @@
 {
   "required": true,
   "package": "net.lilaktt.oopsie.mixin",
+//#if FORGE
+  "refmap": "oopsie.refmap.json",
+  "minVersion": "0.8",
+//#endif
+//#if MC >= 26.1
   "compatibilityLevel": "JAVA_25",
-  "client": ["ContainerScreenMixin", "GameModeMixin", "MinecraftMixin"],
-  "injectors": {"defaultRequire": 1}
+//#elseif MC >= 1.20.5
+  "compatibilityLevel": "JAVA_21",
+//#else
+  "compatibilityLevel": "JAVA_17",
+//#endif
+  "client": [
+//#if MC < 26.3
+    "AxeAccessor",
+    "ShovelAccessor",
+    "LocalPlayerMixin",
+//#endif
+//#if !FORGE
+    "HudMixin",
+//#endif
+    "ContainerScreenMixin",
+    "GameModeMixin",
+    "MinecraftMixin",
+    "ScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

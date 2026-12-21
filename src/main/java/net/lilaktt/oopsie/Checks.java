@@ -4,11 +4,28 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+//#if MC >= 26.3
 import net.minecraft.core.component.BlockTransformer;
+//#endif
+//#if MC >= 1.20.5
 import net.minecraft.core.component.DataComponents;
+//#else
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+//#endif
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.ItemTags;
+//#if MC >= 26.3
 import net.minecraft.util.RandomSource;
+//#else
+import net.lilaktt.oopsie.mixin.AxeAccessor;
+import net.lilaktt.oopsie.mixin.ShovelAccessor;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.HoneycombItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.level.block.WeatheringCopper;
+//#endif
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -23,15 +40,22 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
+//#if MC >= 1.20.5
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
+//#endif
+//#if MC < 1.21
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+//#endif
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+//#if MC >= 1.21.9
 import net.minecraft.world.level.block.CopperGolemStatueBlock;
+//#endif
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -41,18 +65,19 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
 import java.util.Set;
+import java.util.UUID;
 
 public final class Checks {
-    private static final Set<Block> NEVER_DROPS = Set.of(Blocks.BUDDING_AMETHYST, Blocks.SPAWNER, Blocks.TRIAL_SPAWNER,
-            Blocks.VAULT, Blocks.SUSPICIOUS_SAND, Blocks.SUSPICIOUS_GRAVEL, Blocks.REINFORCED_DEEPSLATE);
-    private static final Set<Block> SILK_TOUCH = Set.of(Blocks.ENDER_CHEST, Blocks.BEE_NEST, Blocks.SCULK_SENSOR,
-            Blocks.CALIBRATED_SCULK_SENSOR, Blocks.SCULK_SHRIEKER, Blocks.SCULK_CATALYST);
+    private static final Set<String> NEVER_DROPS = Set.of("minecraft:budding_amethyst", "minecraft:spawner", "minecraft:trial_spawner",
+            "minecraft:vault", "minecraft:suspicious_sand", "minecraft:suspicious_gravel", "minecraft:reinforced_deepslate");
+    private static final Set<String> SILK_TOUCH = Set.of("minecraft:ender_chest", "minecraft:bee_nest", "minecraft:sculk_sensor",
+            "minecraft:calibrated_sculk_sensor", "minecraft:sculk_shrieker", "minecraft:sculk_catalyst");
 
     private Checks() {
     }
 
     private static boolean idle(Player player) {
-        return player == null || player.isSpectator() || player.hasInfiniteMaterials();
+        return player == null || player.isSpectator() || player.getAbilities().instabuild;
     }
 
     public static boolean allowAttack(Minecraft mc) {
@@ -73,8 +98,7 @@ public final class Checks {
 
     public static Guard guardOf(Player player, Entity entity) {
         Config config = Config.get();
-        if (config.on(Guard.PETS) && entity instanceof OwnableEntity pet && pet.getOwnerReference() != null
-                && pet.getOwnerReference().getUUID().equals(player.getUUID())) {
+        if (config.on(Guard.PETS) && entity instanceof OwnableEntity pet && player.getUUID().equals(owner(pet))) {
             return Guard.PETS;
         }
         if (config.on(Guard.VILLAGERS) && !(entity instanceof Enemy)
@@ -90,6 +114,14 @@ public final class Checks {
         return null;
     }
 
+    private static UUID owner(OwnableEntity pet) {
+        //#if MC >= 1.21.5
+        return pet.getOwnerReference() == null ? null : pet.getOwnerReference().getUUID();
+        //#else
+        return pet.getOwnerUUID();
+        //#endif
+    }
+
     public static boolean allowMining(Minecraft mc) {
         if (idle(mc.player) || mc.level == null || !(mc.hitResult instanceof BlockHitResult hit)
                 || hit.getType() != HitResult.Type.BLOCK) {
@@ -102,10 +134,10 @@ public final class Checks {
 
     public static Guard guardOf(Player player, BlockState state) {
         Config config = Config.get();
-        if (config.on(Guard.NEVER_DROPS) && NEVER_DROPS.contains(state.getBlock())) {
+        if (config.on(Guard.NEVER_DROPS) && NEVER_DROPS.contains(blockId(state))) {
             return Guard.NEVER_DROPS;
         }
-        if (config.on(Guard.SILK_TOUCH) && SILK_TOUCH.contains(state.getBlock()) && !hasSilkTouch(player.getMainHandItem())) {
+        if (config.on(Guard.SILK_TOUCH) && SILK_TOUCH.contains(blockId(state)) && !hasSilkTouch(player.getMainHandItem())) {
             return Guard.SILK_TOUCH;
         }
         if (config.on(Guard.WRONG_TOOL) && state.requiresCorrectToolForDrops() && worthKeeping(state)
@@ -124,12 +156,16 @@ public final class Checks {
     }
 
     private static boolean hasSilkTouch(ItemStack stack) {
+        //#if MC >= 1.21
         for (Holder<?> enchantment : stack.getEnchantments().keySet()) {
             if (enchantment.unwrapKey().map(Enchantments.SILK_TOUCH::equals).orElse(false)) {
                 return true;
             }
         }
         return false;
+        //#else
+        return EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, stack) > 0;
+        //#endif
     }
 
     public static InteractionResult useOn(LocalPlayer player, InteractionHand hand, BlockHitResult hit) {
@@ -153,10 +189,25 @@ public final class Checks {
         if (tool == null || !Config.get().on(tool) || opens(state) && !sneaking || !transforms(mc.level, held, hit)) {
             return null;
         }
-        if (hand == InteractionHand.MAIN_HAND && !sneaking && player.getOffhandItem().getItem() instanceof BlockItem) {
-            return InteractionResult.PASS;
+        if (hand == InteractionHand.MAIN_HAND && !sneaking) {
+            if (player.getOffhandItem().getItem() instanceof BlockItem) {
+                return InteractionResult.PASS;
+            }
+            if (tool == Guard.AXE && raisesShield(player.getOffhandItem())) {
+                return null;
+            }
         }
         return Gate.allow(tool, "", state.getBlock().getName(), mc.options.keyUse) ? null : InteractionResult.PASS;
+    }
+
+    private static boolean raisesShield(ItemStack offhand) {
+        //#if MC >= 1.21.5
+        return offhand.has(DataComponents.BLOCKS_ATTACKS);
+        //#elseif MC >= 1.21
+        return offhand.is(Items.SHIELD);
+        //#else
+        return false;
+        //#endif
     }
 
     private static boolean explodes(Level level, Player player, BlockState state) {
@@ -175,10 +226,14 @@ public final class Checks {
     private static boolean opens(BlockState state) {
         Block block = state.getBlock();
         return block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof ChestBlock
-                || block instanceof CopperGolemStatueBlock;
+                //#if MC >= 1.21.9
+                || block instanceof CopperGolemStatueBlock
+                //#endif
+                ;
     }
 
     private static boolean transforms(Level level, ItemStack held, BlockHitResult hit) {
+        //#if MC >= 26.3
         Holder<BlockTransformer> transformer = held.get(DataComponents.BLOCK_TRANSFORMER);
         if (transformer == null) {
             return false;
@@ -191,6 +246,18 @@ public final class Checks {
             }
         }
         return false;
+        //#else
+        BlockPos pos = hit.getBlockPos();
+        BlockState state = level.getBlockState(pos);
+        if (held.getItem() instanceof AxeItem) {
+            return AxeAccessor.oopsie$strippables().containsKey(state.getBlock())
+                    || WeatheringCopper.getPrevious(state).isPresent()
+                    || HoneycombItem.WAX_OFF_BY_BLOCK.get().containsKey(state.getBlock());
+        }
+        return held.getItem() instanceof ShovelItem && hit.getDirection() != Direction.DOWN
+                && level.getBlockState(pos.above()).isAir()
+                && ShovelAccessor.oopsie$flattenables().containsKey(state.getBlock());
+        //#endif
     }
 
     public static boolean allowUse(Player player, InteractionHand hand) {
@@ -205,28 +272,55 @@ public final class Checks {
         if (idle(player) || !valuable(stack)) {
             return true;
         }
-        String target = BuiltInRegistries.ITEM.getKey(stack.getItem()) + "#" + stack.getComponents().hashCode();
+        String target = BuiltInRegistries.ITEM.getKey(stack.getItem()) + "#" + dataHash(stack);
         return Gate.allow(Guard.VALUABLES, target, stack.getHoverName(), Minecraft.getInstance().options.keyDrop);
+    }
+
+    private static int dataHash(ItemStack stack) {
+        //#if MC >= 1.20.5
+        return stack.getComponents().hashCode();
+        //#else
+        return String.valueOf(stack.getTag()).hashCode();
+        //#endif
+    }
+
+    private static boolean named(ItemStack stack) {
+        //#if MC >= 1.20.5
+        return stack.has(DataComponents.CUSTOM_NAME);
+        //#else
+        return stack.hasCustomHoverName();
+        //#endif
     }
 
     public static boolean valuable(ItemStack stack) {
         if (stack.isEmpty()) {
             return false;
         }
-        if (stack.isEnchanted() || stack.has(DataComponents.CUSTOM_NAME) || stack.getRarity() != Rarity.COMMON) {
+        if (stack.isEnchanted() || named(stack) || stack.getRarity() != Rarity.COMMON) {
             return true;
         }
         String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         if (stack.isDamageableItem() && (path.startsWith("netherite_") || path.startsWith("diamond_"))) {
             return true;
         }
+        //#if MC >= 1.20.5
         ItemContainerContents container = stack.get(DataComponents.CONTAINER);
         if (container != null && container.nonEmptyItems().iterator().hasNext()) {
             return true;
         }
         BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
         return bundle != null && !bundle.isEmpty();
+        //#else
+        CompoundTag data = BlockItem.getBlockEntityData(stack);
+        return hasItems(data) || hasItems(stack.getTag());
+        //#endif
     }
+
+    //#if MC < 1.20.5
+    private static boolean hasItems(CompoundTag tag) {
+        return tag != null && !tag.getList("Items", Tag.TAG_COMPOUND).isEmpty();
+    }
+    //#endif
 
     private static String blockId(BlockState state) {
         return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();

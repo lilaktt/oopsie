@@ -10,7 +10,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+//#if MC >= 26.3
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//#endif
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(MultiPlayerGameMode.class)
@@ -30,10 +32,12 @@ public abstract class GameModeMixin {
         }
     }
 
+    //#if MC >= 26.3
     @Inject(method = "dropItem", at = @At("HEAD"), cancellable = true)
     private void oopsie$dropItem(LocalPlayer player, boolean all, CallbackInfo ci) {
         if (!Checks.allowDrop(player, player.getMainHandItem())) {
             ci.cancel();
         }
     }
+    //#endif
 }
